@@ -25,6 +25,11 @@ function App() {
   useEffect(() => { document.title = lamp ? document.title : `${at === 'today' ? 'Glass Planner' : P.find(p => p[0] === at)[1] + ' - Glass Planner'}`; }, [at, lamp]);
   return html`<${Sky} name=${sky} lamp=${lamp || (sky === 'night' && at !== 'focus') || !s.ready} calm=${s.set.calm} />${!s.ready ? html`<${Welcome} />` : html`<${Rail} at=${at} /><main ref=${main} key=${at} class=${'m-' + at}><${Pg} /></main><${Tabs} at=${at} />`}<${Toast} /><${SheetHost} /><${PopHost} />`;
 }
+// a slow computer gets simpler glass: count the frames while a screen slides in, and after three slow ones switch
+let slow = 0; addEventListener('hashchange', () => {
+  if (navigator.webdriver && !/[?]slow/.test(location.search) || document.documentElement.classList.contains('lite')) return; let n = 0; const t0 = performance.now();
+  requestAnimationFrame(function f(t) { n++; if (t - t0 < 480) { requestAnimationFrame(f); return; } if (document.hidden) return; slow = n < 13 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 3) document.documentElement.classList.add('lite'); });
+});
 // the focus timer and gentle reminders keep working on every screen
 const told = new Set(); setInterval(() => {
   const s = St.get(), r = s.focus.run; if (r) { const d = checkRun(); if (d) note(d, 'Take a short break'); else if (!r.held) document.title = `${D.mmss(left(r))} focus`; }

@@ -1,5 +1,5 @@
 // Opens without internet: newest files when online, the saved ones when not.
-const C = 'glass-planner-1';
+const C = 'glass-planner-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('glass-planner-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
