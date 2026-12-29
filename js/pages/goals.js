@@ -3,7 +3,8 @@ import * as D from '../dates.js'; import * as St from '../store.js';
 export const goalYear = () => { const d = new Date(); return d.getMonth() >= 10 ? d.getFullYear() + 1 : d.getFullYear(); };
 const readNum = t => { const m = t.match(/\b(\d[\d,.]*)\s+([a-z][a-z' ]*)/i); return m ? { n: +m[1].replace(/,/g, ''), unit: m[2].trim().split(' ').slice(0, 2).join(' '), now: 0 } : null; };
 const E = (id, f, silent) => St.set(q => { const g = q.goals.find(x => x.id === id); if (g) f(g, q); }, { silent });
-const text = (g, P) => !P.of ? (P.p ? 'Done' : 'No steps yet') : P.unit === 'steps' ? `${P.now} of ${P.of} steps` : `${P.now} of ${P.of} ${P.unit}`;
+const IDEAS = ['Read 12 books', 'Run 5 km', 'Learn a song', 'Cook 20 new meals', 'Speak a new language'];
+const text = (g, P) => g.habit && !P.of ? `${P.now} ${P.now === 1 ? 'time' : 'times'} so far` : !P.of ? (P.p ? 'Done' : 'No steps yet') : P.unit === 'steps' ? `${P.now} of ${P.of} steps` : `${P.now} of ${P.of} ${P.unit}`;
 function Detail({ g, s, close }) {
   const [st, setSt] = useState(''), P = St.goalProgress(g), Y = g.year; const add = e => { e.preventDefault(); if (!st.trim()) return; E(g.id, x => x.steps.push({ id: St.uid(), t: st.trim(), done: false })); setSt(''); };
   return html`<section class="card glass gd" key=${g.id} aria-label=${g.title}><header><${Ring} size=${74} w=${5} p=${P.p}><b class="num">${Math.round(P.p * 100)}%</b><//><div class="gd-t"><input class="field ttl" value=${g.title} aria-label="Goal" onInput=${e => E(g.id, x => { x.title = e.target.value; }, true)} /><p class="dim">${text(g, P)}${g.month ? `, by ${D.MONTHS[g.month - 1]}` : ''}</p></div><button type="button" class="ib only-s" aria-label="Back to goals" onClick=${close}><${Icon} n="x" s=${18} /></button></header>
@@ -17,8 +18,9 @@ function Detail({ g, s, close }) {
 }
 export function Goals() {
   const s = useStore(), Y = goalYear(), [t, setT] = useState(''), wide = innerWidth >= 900, [id, setId] = useState(wide ? s.goals[0]?.id : null); const g = s.goals.find(x => x.id === id) || (wide ? s.goals[0] : null); const done = s.goals.filter(x => St.goalProgress(x).p >= 1).length;
-  const add = e => { e.preventDefault(); const v = t.trim(); if (!v) return; const n = { id: St.uid(), title: v[0].toUpperCase() + v.slice(1), why: '', steps: [], target: readNum(v), habit: null, month: null, year: Y, made: D.today() }; act(q => { q.goals.unshift(n); }, 'Goal added'); setT(''); setId(n.id); };
+  const add = (e, idea) => { e?.preventDefault(); const v = (idea || t).trim(); if (!v) return; const n = { id: St.uid(), title: v[0].toUpperCase() + v.slice(1), why: '', steps: [], target: readNum(v), habit: null, month: null, year: Y, made: D.today() }; act(q => { q.goals.unshift(n); }, 'Goal added'); setT(''); setId(n.id); };
   return html`<div class="page p-goals"><header class="ph"><h1>Make ${Y} count</h1><p class="dim">${s.goals.length ? `${s.goals.length} ${s.goals.length === 1 ? 'goal' : 'goals'}${done ? `, ${done} reached` : ''}` : 'Write one thing you really want. Break it into small steps after.'}</p></header>
     <div class=${'gg' + (g ? ' open' : '')}><div class="gl"><form class="card glass gadd row" onSubmit=${add}><input class="field" value=${t} onInput=${e => setT(e.target.value)} placeholder="Read 12 books" aria-label="New goal" /><button class="btn" type="submit">Add goal</button></form>
+      ${!s.goals.length && html`<div class="picks ideas">${IDEAS.map(i => html`<button type="button" class="chip" onClick=${() => add(null, i)}>${i}</button>`)}</div>`}
       ${s.goals.map(x => { const P = St.goalProgress(x); return html`<button type="button" key=${x.id} class=${'card glass gi' + (g?.id === x.id ? ' on' : '')} aria-pressed=${g?.id === x.id} onClick=${() => setId(x.id)}><span class="row sb"><b>${x.title}</b><small>${x.month ? D.MONTHS[x.month - 1] : x.year}</small></span><i class="pl"><s style=${`width:${P.p * 100}%`}></s></i><small class="dim">${text(x, P)}</small></button>`; })}</div>${g && html`<${Detail} g=${g} s=${s} close=${() => setId(null)} />`}</div></div>`;
 }

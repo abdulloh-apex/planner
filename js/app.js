@@ -18,6 +18,7 @@ function Welcome() {
 }
 function App() {
   const s = useStore(), [at, setAt] = useState(now()); useTick(30000); const main = useRef();
+  const [, again] = useState(0); useEffect(() => { let w = innerWidth; const f = () => { if ([720, 900, 1100].some(b => (w < b) !== (innerWidth < b))) again(n => n + 1); w = innerWidth; }; addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   useEffect(() => { const f = () => { setAt(now()); closePop(); closeSheet(); main.current?.scrollTo?.(0, 0); scrollTo(0, 0); }; onGo(f); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { const k = e => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('.pop-w,.sheet-w')) return; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); if (St.undo()) say('Undone'); } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key >= '1' && e.key <= '8' && St.get().ready) location.hash = P[e.key - 1][0]; }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const run = s.focus.run, lamp = !!run && !run.held, sky = skyNow(), Pg = P.find(p => p[0] === at)[2];
