@@ -2,7 +2,7 @@ import { html, useState, useEffect, useRef, useStore, useTick, useLens, Icon, Ti
 import * as D from '../dates.js'; import * as St from '../store.js'; import { parseDay, repeatText } from '../parse.js';
 import * as Lf from '../lifts.js'; import { ItemForm } from './item.js'; import { left, toggleRun, setLen } from './focus.js'; import { go } from '../router.js';
 
-const hello = n => { const h = new Date().getHours(), g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; return n ? `${g}, ${n}` : g; };
+const hello = n => { const h = new Date().getHours(), g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; return n ? `${g}, ${n}` : g; };
 const WL = { oz: 29.5735, ml: 1 };
 export const showWater = (ml, u) => u === 'oz' ? Math.round(ml / WL.oz) : Math.round(ml);
 
@@ -23,7 +23,7 @@ export function OneLine({ day, setDay, compact }) {
   return html`<form class=${'one' + (compact ? ' compact' : '')} onSubmit=${addAll}>
     <div class="one-box glass" ref=${box}><input ref=${inp} value=${t} onInput=${e => setT(e.target.value)} placeholder=${mic ? 'Listening' : innerWidth < 720 ? 'gym at 8, call Sam' : 'Try "gym at 8, call Sam tomorrow"'} aria-label="Type your day in one line, like gym at 8, call Sam tomorrow" autocomplete="off" enterkeyhint="done" />
       ${SR && html`<button type="button" class=${'ib' + (mic ? ' live' : '')} aria-label=${mic ? 'Stop listening' : 'Speak your day'} onClick=${talk}><${Icon} n="mic" s=${19} /></button>`}<button class="btn" type="submit">Add</button></div>
-    <div class="pvs" ref=${list}>${rows.map(r => html`<div class="pv" key=${r.k}><b>${r.title}</b>
+    <div class="pvs" ref=${list}>${rows.map((r, i) => html`<div class="pv" key=${i}><b>${r.title}</b>
       <button type="button" class="chip" onClick=${e => pop(e.currentTarget, c => html`<${DatePick} value=${r.date} close=${c} onPick=${v => edit(r, { date: v })} />`, { label: 'Pick a day' })}>${r.repeat ? repeatText(r.repeat) : D.near(r.date)}</button>
       <button type="button" class=${'chip' + (r.time ? '' : ' ghost') + (r.guess ? ' ask' : '')} onClick=${e => pop(e.currentTarget, c => html`<${TimePick} value=${r.time} guess=${r.guess} close=${c} onPick=${v => edit(r, { time: v, guess: false })} />`, { label: 'Pick a time' })}>${r.time ? D.clock(r.time, s.set.h24) + (r.guess ? '?' : '') : 'Add time'}</button>${r.dur && html`<span class="dim">${D.lenText(r.dur)}</span>`}</div>`)}</div>
   </form>`;
@@ -42,7 +42,7 @@ export function DayList({ k, empty }) {
   const s = useStore(); useTick(30000); const L = St.dayItems(k), T = D.today(), now = D.hhmm(D.nowMin()), box = useRef(); const nowAt = k === T ? L.findIndex(i => !i.time || i.time > now) : -1; const pos = nowAt < 0 ? L.filter(i => i.time).length : nowAt;
   useEffect(() => { const b = box.current, n = b?.querySelector('.nowline'); if (n && b.scrollHeight > b.clientHeight) b.scrollTop = Math.max(0, n.offsetTop - b.clientHeight * .45); }, [k, L.length]);
   if (!L.length) return html`<p class="empty">${empty}</p>`; const line = html`<li class="nowline" key="now"><span>Now</span><i></i><time>${D.clock(now, s.set.h24)}</time></li>`;
-  return html`<ul class="list fade" ref=${box}>${L.map((i, n) => html`${k === T && n === pos && L.some(x => x.time) && line}<li key=${i.id} class=${St.isDone(i, k) ? 'done' : ''}><${Tick} on=${St.isDone(i, k)} label=${`${i.title}, done`} onClick=${() => St.tick(i.id, k)} /><button type="button" class="nm" onClick=${() => openItem(i.id, k)}>${i.title}${i.repeat && html`<${Icon} n="repeat" s=${13} />`}</button><time>${D.clock(i.time, s.set.h24)}</time></li>`)}${k === T && pos === L.length && L.some(x => x.time) && line}</ul>`;
+  return html`<ul class="list fade" ref=${box}>${L.map((i, n) => html`${k === T && n === pos && L.some(x => x.time) && line}<li key=${i.id} class=${St.isDone(i, k) ? 'done' : ''}><${Tick} on=${St.isDone(i, k)} label=${`${i.title}, done`} onClick=${() => St.tick(i.id, k)} /><button type="button" class="nm" onClick=${() => openItem(i.id, k)}><span>${i.title}</span>${i.repeat && html`<${Icon} n="repeat" s=${13} />`}</button><time>${D.clock(i.time, s.set.h24)}</time></li>`)}${k === T && pos === L.length && L.some(x => x.time) && line}</ul>`;
 }
 export function PlansCard({ k }) {
   const s = useStore(), T = D.today(), L = St.dayItems(k), done = L.filter(i => St.isDone(i, k)).length; const y = D.add(T, -1), late = k === T ? s.items.filter(i => !i.repeat && !i.done && i.date < T && i.date >= D.add(T, -7)) : [];
@@ -59,7 +59,7 @@ function WaterCard({ k }) {
 }
 function HabitsCard({ k }) {
   const s = useStore(), L = s.habits.filter(h => St.due(h, k)), n = L.filter(h => h.log[k]).length; const flip = h => act(q => { const x = q.habits.find(y => y.id === h.id); if (x.log[k]) delete x.log[k]; else x.log[k] = 1; });
-  return html`<section class="card glass c-hab" aria-label="Habits"><header><button type="button" class="hbtn" onClick=${() => go('habits')}><h2>Habits</h2></button><span class="dim">${L.length ? `${n} of ${L.length}` : ''}</span></header>${L.length ? html`<ul class="list fade">${L.map(h => { const st = St.streak(h, k); return html`<li key=${h.id} class=${h.log[k] ? 'done soft' : ''}><${Tick} on=${h.log[k]} label=${`${h.name}, done`} onClick=${() => flip(h)} /><span class="nm">${h.name}</span><span class="stk" title="Days in a row">${st > 1 ? st : ''}</span></li>`; })}</ul>` : html`<p class="empty">${s.habits.length ? 'No habits on this day.' : 'Small things you want to do again and again.'}</p>${!s.habits.length && html`<button type="button" class="btn sm" onClick=${() => go('habits')}>Add a habit</button>`}`}</section>`;
+  return html`<section class="card glass c-hab" aria-label="Habits"><header><button type="button" class="hbtn" onClick=${() => go('habits')}><h2>Habits</h2></button><span class="dim">${L.length ? `${n} of ${L.length}` : ''}</span></header>${L.length ? html`<ul class="list fade">${L.map(h => { const st = St.streak(h, k); return html`<li key=${h.id} class=${h.log[k] ? 'done soft' : ''}><${Tick} on=${h.log[k]} label=${`${h.name}, done`} onClick=${() => flip(h)} /><span class="nm"><span>${h.name}</span></span><span class="stk" title="Days in a row">${st > 1 ? st : ''}</span></li>`; })}</ul>` : html`<p class="empty">${s.habits.length ? 'No habits on this day.' : 'Small things you want to do again and again.'}</p>${!s.habits.length && html`<button type="button" class="btn sm" onClick=${() => go('habits')}>Add a habit</button>`}`}</section>`;
 }
 function FocusCard() {
   const s = useStore(); useTick(1000); const r = s.focus.run, l = r ? left(r) : s.focus.len * 60, on = r && !r.held;
